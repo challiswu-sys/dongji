@@ -87,6 +87,8 @@ function setupVoice({input, mic, onSubmit, onHint, onListening, getLanguage = ()
       session.preview = results.map(r => (r[0]?.transcript || '').trim())
         .join(rec.lang === 'en-US' ? ' ' : '').trim();
       session.final = results.length > 0 && results.every(r => r.isFinal);
+      // Some browsers leave confidence at zero when no estimate is available.
+      session.uncertain = results.some(r => r[0]?.confidence > 0 && r[0].confidence < 0.45);
       input.value = session.preview;
       input.scrollLeft = input.scrollWidth;
     };
@@ -97,9 +99,9 @@ function setupVoice({input, mic, onSubmit, onHint, onListening, getLanguage = ()
       if (input.value !== session.preview) return cancel();
       finish(session, false);
       if (!session.preview) return hint(errors['no-speech']);
-      if (!session.final) {
+      if (!session.final || session.uncertain) {
         input.focus();
-        onHint('Some words may be missing. Review your message before sending.');
+        onHint('Please check what I heard before sending.');
         return;
       }
       onSubmit();

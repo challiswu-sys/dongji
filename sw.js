@@ -1,4 +1,4 @@
-const cacheName='dongji-ui-health-3';
+const cacheName='dongji-ui-health-4';
 const assets=['./','./index.html','./ui.css','./app.js','./parse.js','./health-parse.js','./followup.js','./voice.js','./mark.svg','./manifest.json','./icon-192.png','./icon-512.png','./touch.png'];
 const urls=new Set(assets.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{

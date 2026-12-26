@@ -29,6 +29,7 @@ const months=['January','February','March','April','May','June','July','August',
 Object.assign(shapes,{
   home:'M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
   book:'M6 3h12q2 0 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm-2 16a2 2 0 0 1 2-2h14M9 8h6',
+  text:'M6 4h12q3 0 3 3v8q0 3-3 3h-7l-6 3v-3q-2 0-2-3V7q0-3 3-3ZM8 9h8M8 13h5',
   graph:'M3 19V5m0 14h18M6 14l4-5 4 3 6-8',
   options:'M4 7h8m5 0h3M4 17h3m5 0h8M17 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M12 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
   down:'M5 9l7 7 7-7',more:'M5 19 19 5M5 5h14v14',calendar:shapes['日历']
@@ -144,11 +145,11 @@ function commit(list){
   try{localStorage.setItem(key,JSON.stringify(list));data=list;return true}
   catch{alert('Not saved. Check available space and browser settings.');return false}
 }
-function message(s){
-  $('message').textContent=s;
+function message(s,buttons=''){
+  $('message').innerHTML='<span>'+safe(s)+'</span>'+buttons;
   $('message').hidden=false;
   clearTimeout(notice);
-  notice=setTimeout(()=>$('message').hidden=true,2000);
+  notice=setTimeout(()=>$('message').hidden=true,buttons?6500:2200);
 }
 function buttons(list,choice){
   return list.map(name=>'<button type="button" class="sport" style="'+color(name)+'" data-name="'+name+'" '+
@@ -318,7 +319,7 @@ function overview(list){
 function render(){
   const records=tab===1,home=tab===0,weekly=home&&period==='week';
   $('hero').classList.toggle('expanded',weekly);
-  $('dateMenu').hidden=$('range').hidden=records;
+  $('range').hidden=records;
   $('strip').hidden=$('rings').hidden=!weekly;
   const hour=new Date().getHours();
   const greet='Good '+(hour<12?'morning':hour<18?'afternoon':'evening');
@@ -392,8 +393,13 @@ function fieldsHTML(r){
   if(kind==='water'||kind==='food'){
     const when=`<label>Time<input type="time" name="time" value="${initial('time',time)}" required></label>`;
     const times=pending?.missing.includes('time')?'<div class="amounts">'+[time,'08:00','12:00','18:00'].map((v,i)=>'<button type="button" data-clock="'+v+'">'+(i?v:'Now')+'</button>').join('')+'</div>':'';
-    if(kind==='water')return `<div class="group">${when}<label>Amount<input type="number" name="ml" min="1" max="10000" inputmode="numeric" placeholder="Enter amount" value="${initial('ml',250)}" required><span>ml</span></label></div>
-        <div class="amounts">${[150,250,350,500].map(n=>'<button type="button" data-ml="'+n+'">'+n+' ml</button>').join('')}</div>`+times;
+    if(kind==='water'){
+      // Keep timestamps for sorting, past entries and older backups. Only
+      // editing an existing drink needs a visible time control.
+      const stamp=editing?when:`<input type="hidden" name="time" value="${r?.time||time}">`;
+      return `<div class="group">${stamp}<label>Amount<input type="number" name="ml" min="1" max="10000" inputmode="numeric" placeholder="Enter amount" value="${initial('ml',250)}" required><span>ml</span></label></div>
+        <div class="amounts">${[150,250,300,350,500].map(n=>'<button type="button" data-ml="'+n+'">'+n+' ml</button>').join('')}</div>`;
+    }
     return `<div class="group">${when}<label>Meal<select name="meal" required><option value="" disabled ${!meal?'selected':''}>Choose meal</option>${options}</select></label>
     <label>Food<input name="food" value="${safe(r?.food||'')}" maxlength="160" required placeholder="e.g. eggs and toast"></label></div>`+times;
   }
@@ -434,17 +440,20 @@ function selectKind(type,r){
   $('kinds').hidden=!!editing||!!pending;
   $('kinds').innerHTML=moduleButtons(kind,'kind');
   $('dateLabel').textContent=kind==='sleep'?'Bedtime date':'Date';
+  $('dateBox').hidden=kind==='water'&&!!pending;
   $('fields').innerHTML=fieldsHTML(r);
   $('formHint').textContent=kind==='sleep'?'Sleep is saved on the date you fell asleep.':'';
   $('question').hidden=!pending;
   if(pending){
     const ask=pending.missing.map(k=>kind==='sleep'&&k==='end'?'When did you wake up?':kind==='sleep'&&k==='start'?'When did you fall asleep?':questionTitles[k]).join(' ');
     $('question').innerHTML='<small>'+safe(pending.text)+'</small><b>'+ask+'</b>';
+    if(kind==='water'&&pending.direct)$('formHint').textContent='Tap an amount to save, or enter your own and tap Save.';
   }
   duration();
 }
 function edit(type,date=actionDate(),r=null,name=sports[0],followup=null){
   voice.cancel();detail.close();
+  $('message').hidden=true;
   pending=followup;editing=r?.id||null;
   sport=r?.sport||(pending?'':name);
   form.elements.date.value=r?.date||date;
@@ -469,7 +478,7 @@ form.onsubmit=e=>{
   try{item=canonical({...Object.fromEntries(new FormData(form)),type:kind,sport,id:editing||uid()})}
   catch{$('formHint').textContent='Check the date, time and other fields.';return}
   if(pending){
-    if(!saveQuick(item))return;
+    if(!saveQuick(item,pending.direct))return;
     pending=null;sheet.close();return;
   }
   if(!commit(data.filter(r=>r.id!==editing).concat(item)))return;
@@ -503,9 +512,10 @@ async function restore(file){
     }
   }catch{alert('Choose a valid Health Journal JSON backup.')}
 }
-const say=$('say'),reply=$('reply');
-function hideReply(){ reply.hidden=true;reply.innerHTML='' }
+const say=$('say'),reply=$('reply'),spoken=$('spoken');
+function hideReply(){ reply.hidden=true;reply.innerHTML='';$('clarify').hidden=true }
 function sayBack(text,buttons=''){
+  $('clarify').hidden=true;
   reply.innerHTML='<span>'+safe(text)+'</span>'+buttons+'<button data-dismiss aria-label="Dismiss">'+icon('close')+'</button>';
   reply.hidden=false;
 }
@@ -517,40 +527,65 @@ function confirmation(r){
   if(r.type==='sleep')return stamp+'Sleep '+times(r)+' · '+hourText(r.minutes);
   return stamp+sportNames[r.sport]+' '+times(r)+' · '+r.minutes+' min'+(r.person?' · '+r.person:'');
 }
-function saveQuick(item){
+function saveQuick(item,direct=false){
+  const respond=direct?message:sayBack;
   const dupe=data.find(r=>r.date===item.date&&r.type===item.type&&at(r)===at(item)&&r.end===item.end&&r.sport===item.sport&&r.ml===item.ml&&r.food===item.food&&r.meal===item.meal);
   if(dupe){
     if(sheet.open)$('formHint').textContent='This entry already exists.';
-    else sayBack('Already logged.',`<button data-edit="${dupe.id}">View</button>`);
+    else respond('Already logged.',`<button data-edit="${dupe.id}">View</button>`);
     return false;
   }
   if(!commit(data.concat(item)))return false;
-  say.value='';say.blur();syncSend();
+  if(!direct){say.value='';say.blur();syncSend()}
   tab=0;period='week';showSaved(item);window.scrollTo(0,0);
-  sayBack('Saved · '+confirmation(item),`<button data-edit="${item.id}">Edit</button><button data-undo="${item.id}">Undo</button>`);
+  respond('Saved · '+confirmation(item),`<button data-edit="${item.id}">Edit</button><button data-undo="${item.id}">Undo</button>`);
   return true;
 }
-function sendText(){
-  const text=say.value.trim();
+// A separate live transcript keeps a one-tap recording independent of any
+// unsent message in the text composer.
+let pausedDraft=null;
+function openComposer(){
+  $('message').hidden=true;
+  $('examples').hidden=false;$('sent').hidden=true;hideReply();
+  chatDialog.showModal();syncSend();
+}
+function clarify(reason,text=''){
+  if(!chatDialog.open){
+    pausedDraft=say.value;
+    say.value=text;
+    openComposer();
+  }
+  $('examples').hidden=true;
+  $('sent').hidden=true;
+  const canRetry=text && pausedDraft!==null;
+  if(reason===healthHints.sportHint)reason='Check what I heard or choose a category below.';
+  sayBack(reason,canRetry?'<button type="button" data-retry>Try again</button>':'');
+  $('clarify').hidden=false;
+  syncSend();
+}
+function sendText(direct=false){
+  const text=(direct?spoken:say).value.trim();
   if(!text||listening)return;
-  $('sent').textContent=text;$('sent').hidden=false;$('examples').hidden=true;
+  if(!direct){
+    $('sent').textContent=text;$('sent').hidden=false;$('examples').hidden=true;
+  }
   try{
     const result=analyzeLog(text,now(),todayClock());
-    if(result.error)return sayBack(result.error);
+    if(result.error)return clarify(result.error,text);
     if(result.missing?.length){
-      say.blur();
-      sayBack('Please confirm the missing details.');
-      edit(result.draft.type,result.draft.date,result.draft,null,{...result,text});
+      if(!direct){say.blur();sayBack('Please confirm the missing details.')}
+      edit(result.draft.type,result.draft.date,result.draft,null,{...result,text,direct});
       return;
     }
-    saveQuick(canonical(result.record));
-  }catch{sayBack('Please check the time and details or add an entry using +.')}
+    saveQuick(canonical(result.record),direct);
+  }catch{clarify('Please check the time and details or choose a category.',text)}
+  finally{if(direct)spoken.value=''}
 }
 function syncSend(){
   $('send').disabled=listening||!say.value.trim();
 }
 const voice=setupVoice({
-  input:say,mic:$('mic'),getLanguage:()=>$('language').value,onSubmit:sendText,onHint:text=>sayBack(text),
+  input:say,mic:$('mic'),getLanguage:()=>$('language').value,onSubmit:()=>sendText(),onHint:text=>sayBack(text),
   onListening(active){
     listening=active;
     $('mic').setAttribute('aria-label',active?'Stop recording':'Start voice input');
@@ -562,8 +597,30 @@ const voice=setupVoice({
     syncSend();
   }
 });
+const directVoice=setupVoice({
+  input:spoken,mic:$('talk'),getLanguage:()=>$('language').value,
+  onSubmit:()=>sendText(true),
+  onHint:reason=>{clarify(reason,spoken.value);spoken.value=''},
+  onListening(active){
+    listening=active;
+    $('talk').setAttribute('aria-pressed',String(active));
+    $('talk').setAttribute('aria-label',active?'Stop recording':'Start voice input');
+    $('talk').innerHTML=icon(active?'stop':'mic');
+    $('listeningBar').hidden=!active;
+    if(active)$('message').hidden=true;
+  }
+});
+// Navigating away from the recording must never submit a late result.
+document.addEventListener('click',event=>{
+  if(!$('listeningBar').hidden&&!event.target.closest('#talk,#spoken'))directVoice.cancel();
+},true);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape')directVoice.cancel();
+});
 $('chat').onsubmit=e=>{e.preventDefault();sendText()};
 say.oninput=()=>{hideReply();syncSend()};
+$('talk').innerHTML=icon('mic');
+$('manualChoices').innerHTML=moduleButtons('','manual');
 $('mic').innerHTML=icon('mic');
 $('send').innerHTML=icon('send');
 syncSend();
@@ -577,12 +634,12 @@ $('jump').onchange=()=>{
   if(!$('jump').value||!$('jump').checkValidity())return;
   selected=$('jump').value;period='week';$('periodDialog').close();changeView();
 };
-$('dateMenu').innerHTML=icon('calendar');
-$('dateMenu').onclick=$('periodPicker').onclick=()=>{
+$('periodPicker').onclick=()=>{
   $('jump').value=selected;$('periodDialog').showModal();
 };
 $('settings').innerHTML=icon('options');
 $('settings').onclick=()=>{
+  $('voiceLanguage').value=$('language').value;
   for(const t of kinds)$('goals').elements[t].value=targets[t];
   $('preferences').showModal();
 };
@@ -591,6 +648,10 @@ function savePreferences(){
   catch{alert('Preferences could not be saved.')}
 }
 $('language').onchange=savePreferences;
+$('voiceLanguage').onchange=()=>{
+  $('language').value=$('voiceLanguage').value;
+  savePreferences();
+};
 $('goals').onsubmit=e=>{
   e.preventDefault();
   for(const t of kinds)targets[t]=Number($('goals').elements[t].value);
@@ -599,11 +660,12 @@ $('goals').onsubmit=e=>{
 $('backup').onclick=backup;$('restore').onclick=()=>$('file').click();
 $('file').onchange=e=>restore(e.target.files[0]);
 $('add').innerHTML=icon('add');$('add').onclick=()=>edit(filter||'sport');
-$('quick').innerHTML=icon('mic')+'Voice';
-$('quick').onclick=()=>{
-  $('examples').hidden=false;$('sent').hidden=true;hideReply();chatDialog.showModal();syncSend();
-};
-chatDialog.addEventListener('close',()=>voice.cancel());
+$('quick').innerHTML=icon('text')+'Text';
+$('quick').onclick=()=>{openComposer();say.focus()};
+chatDialog.addEventListener('close',()=>{
+  voice.cancel();
+  if(pausedDraft!==null){say.value=pausedDraft;pausedDraft=null;syncSend()}
+});
 for(const b of nav.querySelectorAll('[data-tab]')){
   const i=Number(b.dataset.tab);
   b.innerHTML=icon(['home','book','graph'][i])+tabs[i];
@@ -624,6 +686,8 @@ document.addEventListener('click',e=>{
   if(a.detail)dayDetail(a.detail);
   if('close' in a)button.closest('dialog')?.close();
   if(a.create)edit(a.create,a.date);
+  if(a.manual){chatDialog.close();edit(a.manual,now())}
+  if('retry' in a){say.value='';$('mic').click()}
   if(a.new)edit(a.new);
   if(a.edit)editId(a.edit);
   if(a.kind&&a.kind!==kind)selectKind(a.kind);
@@ -635,7 +699,10 @@ document.addEventListener('click',e=>{
     }
   }
   const f=form.elements;
-  if(a.ml){f.ml.value=a.ml;duration()}
+  if(a.ml){
+    f.ml.value=a.ml;duration();
+    if(pending?.direct&&kind==='water')form.requestSubmit();
+  }
   if(a.clock){f.time.value=a.clock;duration()}
   if(a.length){
     if(!pending)return;
@@ -644,8 +711,12 @@ document.addEventListener('click',e=>{
     else pending.draft.minutes=+a.length;
     duration();
   }
-  if('dismiss' in a||'abort' in a){voice.cancel();hideReply()}
-  if(a.undo&&commit(data.filter(r=>r.id!==a.undo))){sayBack('Entry removed.');render()}
+  if('dismiss' in a||'abort' in a){directVoice.cancel();voice.cancel();hideReply()}
+  if(a.undo&&commit(data.filter(r=>r.id!==a.undo))){
+    if(chatDialog.open)sayBack('Entry removed.');
+    else message('Entry removed.');
+    render();
+  }
 });
 let origin;
 $('content').addEventListener('touchstart',e=>{origin=e.touches.length===1?e.touches[0]:null},{passive:true});
@@ -657,7 +728,7 @@ $('content').addEventListener('touchend',e=>{
 },{passive:false});
 window.addEventListener('storage',e=>{if(!e.key||e.key===key){read();render()}});
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)voice.cancel();
+  if(document.hidden){directVoice.cancel();voice.cancel()}
   if(!document.hidden&&now()!==lastDay&&!sheet.open&&!detail.open){
     if(selected===lastDay)selected=now();
     lastDay=now();read();render();

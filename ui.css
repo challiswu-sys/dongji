@@ -29,8 +29,11 @@ header,#range,#focus,.row,.dateTitle,.line,label,.tools,.amounts,.split,#chat{di
 h1{font-size:clamp(17px,4.65vw,22px);font-weight:730;line-height:1.04;letter-spacing:-.64px;text-transform:uppercase;flex:1}
 h2{font-size:19px;letter-spacing:-.6px}
 h3,#periodPicker{text-transform:uppercase;font-size:15px;font-weight:700;letter-spacing:-.35px}
-.round{background:#ffffffa8;border-radius:50%;width:36px;height:36px;flex:none}
+.round{background:#ffffffa8;border-radius:50%;width:40px;height:40px;flex:none;position:relative}
+.round::before{content:"";position:absolute;inset:-3px;border-radius:50%}
 .round svg{width:19px}
+#add{background:#1d1c20;color:#fff}
+#add svg{width:21px}
 #strip,#rings{display:flex;align-items:center;justify-content:space-between}
 #strip{margin:20px -3px 19px;touch-action:pan-y}
 #strip button{width:11.5%;max-width:48px;height:61px;font-size:14px;gap:5px;flex-direction:column;border-radius:28px;padding-top:9px}
@@ -154,15 +157,29 @@ nav button[aria-current=page]{font-weight:730;color:#141414}
 nav svg{width:22px;height:22px}
 nav [aria-current=page] svg{stroke-width:2.5}
 nav [data-tab="0"][aria-current=page] svg{fill:currentColor}
-#add{background:#19191a;color:white;flex:0 0 43px;height:43px;border-radius:50%;margin:0 7px}
-#add svg{width:23px;height:23px}
+#talk{background:#19191a;color:white;flex:0 0 49px;height:49px;border-radius:50%;margin:0 7px}
+#talk svg{width:25px;height:25px}
+#talk[aria-pressed=true]{background:var(--red)}
+#talk[aria-pressed=true] svg{fill:currentColor}
+#listeningBar,#message{display:flex;align-items:center;gap:12px;position:fixed;bottom:calc(var(--bottom) + 73px);z-index:4;left:0;right:0;margin:auto;width:calc(100% - 32px);max-width:470px;border-radius:23px;background:#1d1c20;color:#fff;padding:6px 17px;box-shadow:0 4px 20px #2d233521}
+#spoken{height:40px;flex:1;font-size:16px;pointer-events:none}
+#spoken::placeholder{color:white;opacity:1}
+#listeningBar button,#message button{font-size:14px;font-weight:600;min-height:44px;color:#e1d7ff}
+.sound{display:flex;align-items:center;gap:2px;height:24px}
+.sound i{width:3px;height:8px;background:#ffaaba;border-radius:4px;animation:listen .7s ease-in-out infinite alternate}
+.sound i:nth-child(even){height:16px;animation-delay:-.5s}
+.sound i:nth-child(3){height:23px;animation-delay:-.3s}
+@keyframes listen{to{transform:scaleY(.35)}}
+@media(prefers-reduced-motion:reduce){.sound i{animation:none}}
 body:has(dialog[open]){overflow:hidden}
 dialog{position:fixed;max-width:500px;border:0;border-radius:27px 27px 0 0;margin:auto auto 0;padding:0 18px max(24px,env(safe-area-inset-bottom));background:#f8f7f8;max-height:94dvh;overscroll-behavior:contain;color:inherit}
 dialog::backdrop{background:#1c162442;backdrop-filter:blur(2px)}
 dialog header{justify-content:space-between;position:sticky;top:0;background:#f8f7f8;height:64px;z-index:1}
 dialog header button{height:44px;min-width:44px;font-size:15px}
 .save{font-weight:700}
-#kinds,#dayActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#kinds,#dayActions,#manualChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#manualChoices{margin-top:10px}
+#chatDialog:has(#clarify:not([hidden])) .intro{display:none}
 .module{height:62px;background:var(--pale);border-radius:15px;font-size:13px;font-weight:560;color:#19191a;flex-direction:column}
 .module[aria-pressed=true]{box-shadow:inset 0 0 0 2px #212121}
 .module svg{width:20px}
@@ -204,11 +221,13 @@ label span:not(#dateLabel),output{color:var(--muted)}
 #send:disabled{background:#dfdde0}
 #chat.listening #mic{background:var(--red);color:white}
 .listening #mic svg{fill:white;width:17px}
-#message{position:fixed;bottom:calc(var(--bottom) + 74px);left:50%;transform:translateX(-50%);border-radius:24px;background:#222e;color:white;padding:10px 20px;max-width:90%;width:max-content;font-size:15px}
+#message{width:max-content;max-width:min(470px,calc(100% - 32px));font-size:15px;min-height:44px}
+#message span{overflow-wrap:anywhere;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#message button{flex:none}
 @media(min-width:600px){dialog{margin:auto;border-radius:24px}}
 @media(max-width:380px){
  main #hero,dialog{padding-inline:14px}#body{padding-inline:12px}
- #top{gap:5px}h1{font-size:16px}h2{font-size:17px}.round{width:32px;height:32px}
+ #top{gap:7px}h1{font-size:16px}h2{font-size:17px}.round{width:36px;height:36px}
  .gridLine{grid-template-columns:10% 32% 16% 20% 22%}
  .cell{font-size:12px}.effort{flex-wrap:wrap;column-gap:2px;row-gap:0}.effort,.effort b{font-size:11px}
  .gridHead button{font-size:11px;margin-left:3px}

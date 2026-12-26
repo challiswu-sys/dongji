@@ -1,7 +1,7 @@
 'use strict';
 
-// parseHealth remains the only authority for record values. Recover omitted
-// fields separately so a parser's defaults cannot be auto-saved as user input.
+// parseHealth supplies the explicit time, or the device clock for water.
+// Other categories still require the missing details before saving.
 function analyzeLog(text, todayISO, currentClock) {
   const {waterHint,foodHint,completed,timeHint,separate,sportHint,sleepHint}=healthHints;
   const parse = s => parseHealth(s,todayISO,currentClock);
@@ -10,6 +10,13 @@ function analyzeLog(text, todayISO, currentClock) {
   let s = text.normalize('NFKC').trim().replace(/’/g,"'").replace(/([ap])\.\s*m\.?/gi,'$1m');
   const zh = /[\u3400-\u9fff]/.test(s);
   if (zh) s=s.replace(/(\d)\s+(?=\d)/g,'$1,').replace(/\s+/g,'');
+  // Spoken ranges like “两三杯” are not the digits 23. Remove only the
+  // vague amount so the normal water prompt retains any date and clock.
+  if (zh && /水|喝/.test(s)) {
+    s=s.replace(/(?:一两|两三|二三|三四|四五|五六|六七|七八|八九|几)(?:杯|瓶|口|[十百]?(?:毫升|升|ml|cc))/gi,'')
+       .replace(/(喝了?)杯(?=水)/g,'$1')
+       .replace(/(水了?)\d+(?=[。!.,]*$)/g,'$1');
+  }
   if (/没|不曾|并未|不打算|不记|不喝|不吃|下次|明天|将要|想|会去|要去|要喝|要吃|(?:还|尚)未|\b(?:would|should|want to|intend to|isn't|wasn't|cannot|yet)\b/i.test(s)) return fail(completed);
   if (/又喝|再喝|又吃|又睡|然后|之后又|\b(?:then|another|twice)\b/i.test(s)) return fail(separate);
   const recent = /刚刚|刚才|刚(?=喝|吃|睡|跑|练|游|打|做|醒)|现在|\b(?:just|now)\b/i.test(s);
@@ -50,17 +57,24 @@ function analyzeLog(text, todayISO, currentClock) {
   // This reuses the original parser's calendar and language validation.
   if (base.record?.type==='water'||base.record?.type==='food'||[waterHint,foodHint].includes(base.error)) {
     const water=base.record?.type==='water'||base.error===waterHint;
+    if (water) {
+      if (/约|也许|应该|似乎|好像|不确定|不到|至少|最多|差不离|估计|记不清|不记得|吧[。!]*$|\b(?:roughly|nearly|almost|perhaps|probably|unsure|think|guess|at least|at most|more than|less than|between|may|could|if)\b/i.test(s))
+        return fail(completed);
+      if (/喝.*(?:也|还|再|又|和|,|。)喝|[两二三四五六七八九十2-9]次|\b(?:drank.*drank|twice|times)\b|\d\s*(?:to|through|and)\s*\d/i.test(s)) return fail(separate);
+      if (/茶|酒|可乐|汽水|饮料|果汁|\b(?:tea|beer|soda|wine|coffee|juice|milk)\b/i.test(s)) return fail(waterHint);
+    }
     if (base.error===waterHint && /(?:毫升|升|杯|ml\b|cc\b|lit(?:er|re)|\d\s*l\b|(?:\d|one|two|three|half)\s*(?:glass|cup))/i.test(s)) return base;
     const test=base.error ? parse(s+(water?', 1 ml':' tofu')) : base;
     if (!test.record) return test;
     const draft={...test.record};
     if (base.error) delete draft[water?'ml':'food'];
+    if (water) return result(draft,['ml']);
     if (!clockCount) {
       if (recent) draft.time=currentClock;
       else delete draft.time;
     }
-    if (!water&&!mealCue) delete draft.meal;
-    return result(draft,water?['ml','time']:['meal','food','time']);
+    if (!mealCue) delete draft.meal;
+    return result(draft,['meal','food','time']);
   }
 
   const sleep = base.record?.type==='sleep'||base.error===sleepHint;

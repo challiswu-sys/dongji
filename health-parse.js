@@ -95,6 +95,9 @@ function parseHealth(text, todayISO, currentClock) {
 
   let ml;
   if (water) {
+    // “喝了一点水” describes an unspecified amount, not 01:00.
+    s=s.replace(/(喝了?)一点(?:儿)?(?=水)/g,'$1')
+       .replace(/点([零〇一二两三四五六七八九十\d]+)(?=喝|饮水|补水)/g,'点$1分');
     // A cup defaults to 250 ml unless the speaker also gives a cup size.
     const cup = s.match(/(?:每杯|一杯|1杯)(\d+)(?:毫升|ml|cc)/i);
     if (cup) {
@@ -202,7 +205,7 @@ function parseEnglishHealth(text,todayISO,currentClock) {
     ['有氧',/\b(?:cardio|aerobics?)\b/i]
   ].filter(([,re])=>re.test(s));
   const meals=s.match(/\b(?:breakfast|lunch|dinner|supper|snack)\b/gi)||[];
-  const water=/\bwater\b/i.test(s)||(!meals.length && /(?:ml|millilit(?:er|re)s?|lit(?:er|re)s?)\s*(?:at\s+)?(?:\d.*)?$/i.test(s));
+  const water=/\bwater\b/i.test(s)||(!meals.length && /(?:ml|millilit(?:er|re)s?|lit(?:er|re)s?|\d\s*l)\s*(?:at\s+)?(?:\d.*)?$/i.test(s));
   const food=meals.length>0||/\b(?:ate|eating|food|meal)\b/i.test(s)||(!water&&!sleep&&!sports.length&&/\bhad\b/i.test(s));
   if (meals.length>1 || sports.length+Number(sleep)+Number(water)+Number(food)>1) return fail(separate);
   if (!sports.length&&!food&&!sleep&&!water) return fail(sportHint);
@@ -259,6 +262,14 @@ function parseEnglishHealth(text,todayISO,currentClock) {
     ||currentClock||format(local.getHours()*60+local.getMinutes());
   if (water) {
     s=s.replace(/\bhalf (?:a |an )?/gi,'0.5 ').replace(/\ba(?=\s+(?:cup|glass|lit))/gi,'1');
+    // Dictation may leave “three hundred and fifty ml” in words. Units
+    // under thirteen have already been normalized before clock parsing.
+    const tens='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+    s=s.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[ -](\d))?(?=\s*(?:ml|millilit))/gi,
+        (_,part,one)=>(tens.indexOf(part.toLowerCase())+2)*10+Number(one||0))
+      .replace(/\b(\d|a)\s+hundred(?:\s+(?:and\s+)?(\d{1,2}))?(?=\s*(?:ml|millilit))/gi,
+        (_,hundreds,rest)=>(hundreds.toLowerCase()==='a'?1:Number(hundreds))*100+Number(rest||0));
+    if (/\b(?:hundred|thousand|point)\b/i.test(s)) return fail(waterHint);
     const amounts=[...s.matchAll(/\b(\d+(?:\.\d+)?)\s*(ml|millilit(?:er|re)s?|l|lit(?:er|re)s?|cups?|glass(?:es)?)\b/gi)];
     if (amounts.length!==1 || /[-.]\d|\d,\d/.test(s.replace(/\d\.\d/g,''))) return fail(waterHint);
     const [,count,unit]=amounts[0];

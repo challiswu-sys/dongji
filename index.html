@@ -24,8 +24,8 @@
     <header id="top">
       <button id="today" aria-label="Go to today"><img src="mark.svg" alt="" width="41" height="41"></button>
       <h1 id="headline"></h1>
-      <button id="dateMenu" class="round" aria-label="Change calendar view"></button>
       <button id="settings" class="round" aria-label="Settings"></button>
+      <button id="add" class="round" aria-label="Add entry manually" title="Add entry manually"></button>
     </header>
     <div id="strip"></div>
     <section id="rings" aria-label="Daily progress"></section>
@@ -39,10 +39,15 @@
     <section id="content"></section>
   </section>
 </main>
+<section id="listeningBar" aria-label="Voice input" hidden>
+  <span class="sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+  <input id="spoken" type="text" readonly aria-label="Live transcript" placeholder="Listening…" tabindex="-1">
+  <button data-abort>Cancel</button>
+</section>
 <nav aria-label="Main navigation">
   <button data-tab="0"></button><button data-tab="1"></button>
-  <button id="add" aria-label="Add entry"></button>
-  <button data-tab="2"></button><button id="quick" aria-label="Quick log by voice or text"></button>
+  <button id="talk" aria-label="Start voice input" aria-pressed="false"></button>
+  <button data-tab="2"></button><button id="quick" aria-label="Type a quick entry"></button>
 </nav>
 <dialog id="periodDialog" aria-label="Calendar view">
   <header><h2>Calendar view</h2><button data-close>Done</button></header>
@@ -52,6 +57,7 @@
 </dialog>
 <dialog id="preferences" aria-label="Settings">
   <header><h2>Settings</h2><button data-close>Done</button></header>
+  <label class="speech">Voice language<select id="voiceLanguage"><option value="zh-CN">Mandarin</option><option value="en-US">English</option></select></label>
   <h3>Daily ring targets</h3>
   <p class="hint">Change the values that fill your rings. These are display settings, not health recommendations.</p>
   <form id="goals">
@@ -78,10 +84,14 @@
   <header><h2>Quick log</h2><button id="chatClose" data-close>Done</button></header>
   <label class="speech">Voice language<select id="language"><option value="zh-CN">Mandarin</option><option value="en-US">English</option></select></label>
   <div id="conversation">
-    <div class="bubble intro">Tell me about one activity, meal, drink or sleep session. I'll ask if anything is missing.</div>
+    <div class="bubble intro">Describe one entry. I’ll ask for any missing details.</div>
     <div id="examples"><button>I drank water at 8 am</button><button>Swimming from 7 to 8 am</button></div>
     <div id="sent" class="bubble mine" hidden></div>
     <div class="bubble" id="reply" hidden role="status" aria-live="polite"></div>
+    <section id="clarify" hidden>
+      <h3>Choose a category</h3>
+      <div id="manualChoices"></div>
+    </section>
   </div>
   <form id="chat" autocomplete="off">
     <button type="button" id="mic" aria-label="Start voice input"></button>
