@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <title>健康管家 · 紫色小人</title>
+  <defs>
+    <linearGradient id="lilac" x1=".18" y1="0" x2=".72" y2="1">
+      <stop stop-color="#D9AFEE"/>
+      <stop offset=".5" stop-color="#D2A6E9"/>
+      <stop offset="1" stop-color="#C99BE4"/>
+    </linearGradient>
+  </defs>
+  <g id="mascot">
+    <path id="silhouette" fill="url(#lilac)" d="
+      M30 14 H130
+      C143.25 14 154 24.75 154 38
+      C154 48.5 147.7 56.6 138.4 60
+      Q136.8 60.6 138.4 61.2
+      C147.7 64.65 154 73 154 83.4
+      C154 93.9 147.7 102.1 138.4 105.6
+      Q136.8 106.2 138.4 106.8
+      C148 110.35 154 118.4 154 128.5
+      C154 141.65 143.65 152 130.5 152 H29.5
+      C16.35 152 6 141.65 6 128.5
+      C6 118.4 12 110.35 21.6 106.8
+      Q23.2 106.2 21.6 105.6
+      C12.3 102.1 6 93.9 6 83.4
+      C6 73 12.3 64.65 21.6 61.2
+      Q23.2 60.6 21.6 60
+      C12.3 56.6 6 48.5 6 38
+      C6 24.75 16.75 14 30 14 Z"/>
+    <g id="eyes" fill="#FFFEFF" stroke="#EEE1FA" stroke-width=".85">
+      <ellipse cx="75.5" cy="35.2" rx="17.9" ry="27.7"/>
+      <ellipse cx="118.5" cy="35.2" rx="17.9" ry="27.7"/>
+    </g>
+    <g id="expression" fill="#393B85">
+      <ellipse cx="75.5" cy="35" rx="9.1" ry="12.8"/>
+      <ellipse cx="118.5" cy="35" rx="9.1" ry="12.8"/>
+      <circle cx="96.2" cy="73.3" r="5.8"/>
+    </g>
+  </g>
+</svg>

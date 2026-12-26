@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8e2ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Health Journal">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="./touch.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="stylesheet" href="./ui.css">
+<title>Health Journal</title>
+<script defer src="./parse.js"></script>
+<script defer src="./health-parse.js"></script>
+<script defer src="./followup.js"></script>
+<script defer src="./voice.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<main>
+  <section id="hero">
+    <header id="top">
+      <button id="today" aria-label="Go to today"><img src="mark.svg" alt="" width="41" height="41"></button>
+      <h1 id="headline"></h1>
+      <button id="dateMenu" class="round" aria-label="Change calendar view"></button>
+      <button id="settings" class="round" aria-label="Settings"></button>
+    </header>
+    <div id="strip"></div>
+    <section id="rings" aria-label="Daily progress"></section>
+  </section>
+  <section id="body">
+    <div id="range">
+      <button id="periodPicker" aria-label="Select period"></button>
+      <button id="previous"></button><button id="title" aria-label="Go to today"></button><button id="next"></button>
+    </div>
+    <div id="focus" hidden></div>
+    <section id="content"></section>
+  </section>
+</main>
+<nav aria-label="Main navigation">
+  <button data-tab="0"></button><button data-tab="1"></button>
+  <button id="add" aria-label="Add entry"></button>
+  <button data-tab="2"></button><button id="quick" aria-label="Quick log by voice or text"></button>
+</nav>
+<dialog id="periodDialog" aria-label="Calendar view">
+  <header><h2>Calendar view</h2><button data-close>Done</button></header>
+  <div id="periods" class="segment"><button data-period="week">Week</button><button data-period="month">Month</button><button data-period="year">Year</button></div>
+  <div class="group"><label>Go to date<input type="date" id="jump" min="1000-01-01" max="9999-12-31"></label></div>
+  <button id="returnToday" class="primary">Back to today</button>
+</dialog>
+<dialog id="preferences" aria-label="Settings">
+  <header><h2>Settings</h2><button data-close>Done</button></header>
+  <h3>Daily ring targets</h3>
+  <p class="hint">Change the values that fill your rings. These are display settings, not health recommendations.</p>
+  <form id="goals">
+    <div class="group">
+      <label>Activity<input name="sport" type="number" min="1" max="1440" required inputmode="numeric"><span>min</span></label>
+      <label>Meals<input name="food" type="number" min="1" max="4" required inputmode="numeric"></label>
+      <label>Water<input name="water" type="number" min="1" max="20000" required inputmode="numeric"><span>ml</span></label>
+      <label>Sleep<input name="sleep" type="number" min="0.25" max="24" step=".25" required inputmode="decimal"><span>hr</span></label>
+    </div>
+    <button class="primary">Save targets</button>
+  </form>
+  <h3>My data</h3>
+  <div class="tools"><button id="backup">Export backup</button><button id="restore">Import backup</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+  <p class="hint">Entries stay on this device. Export a backup before switching devices, changing the app address, or clearing browser data.</p>
+  <h3>Home Screen</h3>
+  <p class="hint" id="offline">Checking offline access…</p>
+</dialog>
+<dialog id="detail" aria-labelledby="detailTitle">
+  <header><h2 id="detailTitle"></h2><button type="button" data-close>Done</button></header>
+  <div id="dayActions"></div>
+  <section id="dayRows"></section>
+</dialog>
+<dialog id="chatDialog" aria-label="Quick log">
+  <header><h2>Quick log</h2><button id="chatClose" data-close>Done</button></header>
+  <label class="speech">Voice language<select id="language"><option value="zh-CN">Mandarin</option><option value="en-US">English</option></select></label>
+  <div id="conversation">
+    <div class="bubble intro">Tell me about one activity, meal, drink or sleep session. I'll ask if anything is missing.</div>
+    <div id="examples"><button>I drank water at 8 am</button><button>Swimming from 7 to 8 am</button></div>
+    <div id="sent" class="bubble mine" hidden></div>
+    <div class="bubble" id="reply" hidden role="status" aria-live="polite"></div>
+  </div>
+  <form id="chat" autocomplete="off">
+    <button type="button" id="mic" aria-label="Start voice input"></button>
+    <input id="say" aria-label="Describe your entry" placeholder="Speak or type an entry…" maxlength="240" enterkeyhint="send">
+    <button id="send" type="submit" aria-label="Send"></button>
+  </form>
+</dialog>
+<dialog id="sheet" aria-labelledby="formTitle">
+  <form id="entry" autocomplete="off">
+    <header><button type="button" id="cancel">Cancel</button><h2 id="formTitle">Add entry</h2><button class="save">Save</button></header>
+    <section id="question" hidden></section>
+    <div id="kinds" role="group" aria-label="Entry type"></div>
+    <div class="group" id="dateBox"><label><span id="dateLabel">Date</span><input name="date" type="date" required min="1000-01-01" max="9999-12-31"></label></div>
+    <section id="fields"></section>
+    <p class="hint" id="formHint" role="status"></p>
+    <button id="delete" type="button" hidden>Delete entry</button>
+  </form>
+</dialog>
+<div id="message" role="status" hidden></div>
+</body>
+</html>
